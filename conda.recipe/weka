@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
+# Launcher installed into $PREFIX/bin: runs WEKA from $PREFIX/pkgs/weka.
 
-SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
-DIR=$( dirname -- "${SCRIPT_DIR}" )/pkgs/weka &> /dev/null
-pushd "$DIR" &> /dev/null || exit 1
-bash weka.sh "$@"
-popd &> /dev/null || exit 1
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
+WEKA_DIR="$(dirname -- "$SCRIPT_DIR")/pkgs/weka"
+
+if [ ! -f "$WEKA_DIR/weka.sh" ]; then
+  echo "WEKA is not installed in $WEKA_DIR. Try reinstalling the conda package." >&2
+  exit 1
+fi
+
+cd "$WEKA_DIR" || exit 1
+exec bash weka.sh "$@"

@@ -19,7 +19,7 @@ Alternatively, you can run stuff from the command line:
 
 ```sh
 weka -main weka.Run .RandomRBF -n 100000 -a 500 > RBFa500n100k.arff
-weka -memory 48g -main weka.Run weka.classifiers.rapids.CuMLClassifier -split-percentage 80 -learner RandomForestClassifier -t $(pwd)/RBFa5kn1k.arff -py-command python
+weka -memory 48g -main weka.Run weka.classifiers.rapids.CuMLRandomForestClassifier -split-percentage 80 -t $(pwd)/RBFa500n100k.arff
 ```
 
 Or Programatically through Java.

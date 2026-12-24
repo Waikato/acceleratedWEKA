@@ -1,169 +1,95 @@
 #!/usr/bin/env python3
+"""Post-install step for the Accelerated WEKA conda package.
 
-import glob
+Called from post-link.sh. Downloads the WEKA release zip (with its bundled
+JVM) from SourceForge and unpacks it into ``$PREFIX/pkgs/weka``, where the
+``weka`` launcher script expects it.
+
+Conda sets PREFIX, PKG_NAME, PKG_VERSION and PKG_BUILDNUM for link scripts.
+CONDA_PREFIX is not set by conda here (it is whatever environment the user
+had active), so everything below is based on PREFIX.
+"""
+
 import json
 import os
 import shutil
 import subprocess
 import sys
-import platform
-import urllib.parse as urlparse
+import tempfile
+import urllib.parse
 from pathlib import Path
-from contextlib import contextmanager
-from tempfile import TemporaryDirectory as tempdir
-from distutils.dir_util import copy_tree
+
+DEFAULT_DOWNLOAD_URL = "https://sourceforge.net/projects/weka/files/"
+# SourceForge file name suffix of the Linux x64 build with a bundled JVM.
+# WEKA 3.9.6 used "azul-zulu-linux"; 3.9.7 onwards ships Bellsoft builds.
+DEFAULT_BLOB_SUFFIX = "bellsoft-x64-linux"
 
 
-class Extractor(object):
-    """Extractor base class, platform specific extractors should inherit
-    from this class.
-    """
-
-    def __init__(self, weka_config):
-        self.weka_name = weka_config["name"]
-        self.weka_version = weka_config["version"]
-        self.base_url = weka_config["base_url"]
-        self.patch_url_text = weka_config["patch_url_ext"]
-        self.weka_blob = weka_config["blob"]
-        self.conda_prefix = os.environ.get("CONDA_PREFIX")
-        self.prefix = os.environ["PREFIX"]
-        self.src_dir = Path(self.conda_prefix) / "pkgs" / "weka"
-        self.blob_dir = Path(self.conda_prefix) / "pkgs" / self.weka_name
-        os.makedirs(self.blob_dir, exist_ok=True)
-
-    def download(self, url, target_full_path):
-        cmd = ["wget", url, "-O", target_full_path, "-q"]
-        try:
-            subprocess.check_call(cmd)
-        except subprocess.CalledProcessError as exc:
-            raise exc
-
-    def download_blobs(self):
-        """Downloads the binary blobs to the $BLOB_DIR
-        """
-        dl_url = urlparse.urljoin(self.base_url, self.weka_blob)
-        dl_path = os.path.join(self.blob_dir, self.weka_blob)
-
-        if os.path.isfile(dl_path):
-            print("re-using previously downloaded %s" % (dl_path))
-        else:
-            print("downloading %s to %s" % (dl_url, dl_path))
-        self.download(dl_url, dl_path)
-
-    def extract(self, *args):
-        raise NotImplementedError("%s.extract(..)" % (type(self).__name__))
-
-    def copy_files(self, source, destination, ignore=None):
-        dest = Path(destination)
-        if dest.exists() and dest.is_dir():
-            shutil.rmtree(dest, ignore_errors=True)
-        elif dest.exists() and dest.is_file():
-            dest.unlink()
-
-        shutil.copytree(source, destination, symlinks=True, ignore=ignore, ignore_dangling_symlinks=True)
+def dashed(version):
+    """Turn '3.9.7' into '3-9-7', the form WEKA uses in file names."""
+    return version.replace(".", "-")
 
 
-class LinuxExtractor(Extractor):
-    """The Linux Extractor
-    """
+def read_config(prefix):
+    """Collect the package settings that build.py stored at build time."""
+    extra_args_file = prefix / "bin" / "accelerated-weka-extra-args.json"
+    with open(extra_args_file, "r") as f:
+        extra_args = json.load(f)
 
-    def extract(self):
-        # For better error messages
-        if os.path.exists("/tmp/weka-installer.log"):
-            try:
-                os.remove("/tmp/weka-installer.log")
-            except OSError as e:
-                raise RuntimeError(
-                    "Failed to remove /tmp/weka-installer.log") from e
+    version = os.environ["PKG_VERSION"]
+    release = extra_args["release"]
+    blob_suffix = extra_args.get("blob_suffix", DEFAULT_BLOB_SUFFIX)
 
-        print("Extracting on Linux")
-        runfile = self.blob_dir / self.weka_blob
-        os.chmod(runfile, 0o777)
+    download_root = os.environ.get("PROXY_DEV_DOWNLOAD_WEKA", DEFAULT_DOWNLOAD_URL)
+    base_url = urllib.parse.urljoin(download_root, f"weka-{dashed(release)}/{version}/")
 
-        with tempdir() as tmpdir:
-            cmd = [
-                "unzip",
-                str(runfile),
-                "-d",
-                tmpdir
-            ]
-            subprocess.run(cmd, env=os.environ.copy(), check=True)
-            if os.path.exists("/tmp/weka-installer.log"):
-                os.remove("/tmp/weka-installer.log")
-            weka_path = Path(tmpdir) / f'weka-{self.weka_version.replace(".", "-")}'
-
-            if not os.path.isdir(weka_path):
-                print('STATUS:', status)
-                for fn in glob.glob('/tmp/weka_install_*.log'):
-                    f = open(fn, 'r')
-                    print('-'*100, fn)
-                    print(f.read())
-                    print('-'*100)
-                    f.close()
-                raise RuntimeError(
-                    'Something went wrong in executing `{}`: directory `{}` does not exist'
-                    .format(' '.join(cmd), weka_path))
-
-            self.copy_files(weka_path, self.src_dir)
-        os.remove(runfile)
+    return {
+        "version": version,
+        "base_url": base_url,
+        "blob": f"weka-{dashed(version)}-{blob_suffix}.zip",
+    }
 
 
-def check_platform():
-    plt = sys.platform
-    if plt.startswith("linux") or plt.startswith("win"):
-        return
-    else:
-        raise RuntimeError("Unsupported platform: %s" % (plt))
+def download(url, target):
+    print(f"Downloading {url} to {target}")
+    subprocess.run(["wget", url, "-O", str(target), "-q"], check=True)
 
 
-def set_config():
-    """Set necessary configurations"""
+def install_weka(config, prefix):
+    """Download and unpack WEKA into $PREFIX/pkgs/weka."""
+    install_dir = prefix / "pkgs" / "weka"
 
-    weka = {}
+    # Download and unpack in a scratch directory: the package is named "weka",
+    # so $PREFIX/pkgs/<name> is the install directory itself.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        blob_path = tmp / config["blob"]
+        download(urllib.parse.urljoin(config["base_url"], config["blob"]), blob_path)
+
+        # unzip (not zipfile) so the bundled JVM keeps its executable bits.
+        subprocess.run(["unzip", "-q", str(blob_path), "-d", str(tmp / "unpacked")], check=True)
+        unpacked = tmp / "unpacked" / f"weka-{dashed(config['version'])}"
+        if not unpacked.is_dir():
+            found = ", ".join(sorted(p.name for p in (tmp / "unpacked").iterdir()))
+            raise RuntimeError(
+                f"Expected {unpacked.name}/ inside {config['blob']}, found: {found}")
+
+        if install_dir.exists():
+            shutil.rmtree(install_dir)
+        install_dir.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(unpacked, install_dir, symlinks=True)
+
+    print(f"WEKA {config['version']} installed in {install_dir}")
+
+
+def main():
+    if not sys.platform.startswith("linux"):
+        raise RuntimeError(f"Unsupported platform: {sys.platform} (Linux only)")
+
     prefix = Path(os.environ["PREFIX"])
-    extra_args = dict()
-    with open(prefix / "bin" / "accelerated-weka-extra-args.json", "r") as f:
-        extra_args = json.loads(f.read())
-
-    weka["version"] = os.environ["PKG_VERSION"]
-    weka["name"] = os.environ["PKG_NAME"]
-    weka["buildnum"] = os.environ["PKG_BUILDNUM"]
-    weka["version_build"] = extra_args["version_build"]
-    weka["release"] = extra_args["release"]
-
-    url_download = os.environ.get(
-        "PROXY_DEV_DOWNLOAD_WEKA", "https://sourceforge.net/projects/weka/files/"
-    )
-    url_prod_ext = f'weka-{weka["release"].replace(".", "-")}/{weka["version"]}/'
-    weka["base_url"] = urlparse.urljoin(url_download, url_prod_ext)
-    weka["patch_url_ext"] = f""
-
-    if sys.platform.startswith("win"):
-        weka["blob"] = f'weka-{weka["version"].replace(".", "-")}-azul-zulu-windows.exe'
-    else:
-        weka["blob"] = f'weka-{weka["version"].replace(".", "-")}-azul-zulu-linux.zip'
-
-    return weka
-
-
-def _main():
-
-    print("Running Post installation")
-
-    os.environ['DISPLAY'] = ''
-
-    acc_weka_config = set_config()
-
-    # get an extractor
-    check_platform()
-    extractor = LinuxExtractor(acc_weka_config)
-
-    # download binaries
-    extractor.download_blobs()
-
-    # Extract
-    extractor.extract()
+    os.environ["DISPLAY"] = ""
+    install_weka(read_config(prefix), prefix)
 
 
 if __name__ == "__main__":
-    _main()
+    main()

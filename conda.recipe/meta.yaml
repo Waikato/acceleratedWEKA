@@ -1,6 +1,6 @@
 {% set name = "WEKA" %}
 {% set release = "3.9" %}
-{% set version_build = "6" %}
+{% set version_build = "7" %}
 
 package:
   name: {{ name|lower }}
@@ -11,7 +11,7 @@ source:
 
 build:
   script: python build.py {{ release }} {{ version_build }}
-  number: 4
+  number: 0
   skip: True  # [not linux]
 
 requirements:
@@ -25,6 +25,13 @@ requirements:
     - python
     - rapids {{ rapids_version }}
     - cuda-version {{ cuda_version }}
+    - jep {{ jep_version }}
+    # wekaPython refuses to start without these.
+    - matplotlib-base
+    - numpy
+    - pandas
+    - scikit-learn
+    - scipy
     - wget  # [linux]
     - unzip # [linux]
 test:

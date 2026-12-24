@@ -1,5 +1,8 @@
 python:
-  - 3.9
-rapids_version: =24.06
-cuda_version: =12.2
+  - 3.12
+# RAPIDS 26.12 has builds for CUDA 12 and CUDA 13.
+rapids_version: =26.12
+cuda_version: ">=12.2,<14"
+# Must match the Jep version that wekaRAPIDS bundles (see post-link.sh).
+jep_version: =4.4.0
 target_platform: linux-64

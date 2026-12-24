@@ -14,7 +14,7 @@ AcceleratedWEKA uses the Conda environment to install and configure the software
 
 Accelerated WEKA unifies the [WEKA software](https://ml.cms.waikato.ac.nz/weka/), a well-known and open-source Java software, with new technologies that leverage the GPU to shorten the execution time of ML algorithms.
 It has two benefits aimed at users without expertise in system configuration and coding: an easy installation and a GUI that guides the configuration and execution of the ML tasks.
-Accelerated WEKA is a collection of packages available for WEKA (e.g., [WDL4J](https://deeplearning.cms.waikato.ac.nz), [wekaPython](https://weka.sourceforge.io/packageMetaData/wekaPython/index.html), and [wekaRAPIDS](https://github.com/Waikato/wekaRAPIDS)). Accelerated WEKA can be easiy installed and anyone can extend it to support new tools and algorithms.
+Accelerated WEKA is a collection of packages available for WEKA (e.g., [WDL4J](https://deeplearning.cms.waikato.ac.nz), [wekaPython](https://weka.sourceforge.io/packageMetaData/wekaPython/index.html), and [wekaRAPIDS](https://github.com/Waikato/wekaRAPIDS)). Accelerated WEKA can be easily installed and anyone can extend it to support new tools and algorithms.
 
 
 ## Installing acceleratedWEKA
@@ -57,7 +57,7 @@ A simple example that creates a dataset and runs a Support Vector Machine with i
 ```bash
 $ weka -main weka.Run .RandomRBF -n 10000 -a 5000 > RBFa5kn10k.arff
 
-$ weka -memory 12g -main weka.Run weka.classifiers.rapids.CuMLClassifier -split-percentage 80 -learner SVC -t $(pwd)/RBFa5kn10k.arff -py-command python
+$ weka -memory 12g -main weka.Run weka.classifiers.rapids.CuMLSVC -split-percentage 80 -t $(pwd)/RBFa5kn10k.arff
 ```
 
 
@@ -65,15 +65,13 @@ $ weka -memory 12g -main weka.Run weka.classifiers.rapids.CuMLClassifier -split-
 which results in:
 
 ```
-Options: -learner SVC -py-command python 
-
 === Classifier model (full training set) ===
 
 SVC()
 
-Time taken to build model: 24.93 seconds
+Time taken to build model: 5.75 seconds
 
-Time taken to test model on training data: 13.3 seconds
+Time taken to test model on training data: 8.35 seconds
 
 === Error on training data ===
 
@@ -101,7 +99,7 @@ Weighted Avg.    1.000    0.000    1.000      1.000    1.000      1.000    1.000
  5185    0 |    a = c0
     0 4815 |    b = c1
 
-Time taken to test model on test split: 1.13 seconds
+Time taken to test model on test split: 2.69 seconds
 
 === Error on test split ===
 

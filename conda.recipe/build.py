@@ -10,16 +10,14 @@ from pathlib import Path
 
 def copy_files(src, dst):
     def set_chmod(file_name):
-        # Do a simple chmod +x for a file within python
+        # chmod +x for user, group and others
         st = os.stat(file_name)
-        os.chmod(file_name, st.st_mode | stat.S_IXOTH)
+        os.chmod(file_name, st.st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
-    try:
-        if os.path.isfile(src):
-            shutil.copy(src, dst)
-            set_chmod(dst)
-    except FileExistsError:
-        pass
+    if not os.path.isfile(src):
+        raise FileNotFoundError(src)
+    target = shutil.copy(src, dst)
+    set_chmod(target)
 
 
 def _main(args):

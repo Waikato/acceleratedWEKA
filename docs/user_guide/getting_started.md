@@ -40,7 +40,9 @@ Assuming one does not want to preprocess the data, clicking the Classify tab wil
 
 In this tab, the user can configure the classification algorithm and the test options that are going to be used in the experiment using the previously selected dataset. 
 
-Clicking “Choose” button will show the implemented classifiers. Some might be disabled because of the dataset characteristics. To use Accelerated WEKA, the user must select rapids.CuMLClassifier. After that, clicking the bold CuMLClassifier will take the user to the option windows for the classifier.
+Clicking “Choose” button will show the implemented classifiers. Some might be disabled because of the dataset characteristics. To use Accelerated WEKA, the user must select one of the CuML classifiers under rapids, for example rapids.CuMLRandomForestClassifier. After that, clicking its name in bold will take the user to the option windows for the classifier.
+
+The screenshots below show an older version, where a single CuMLClassifier had a setting to choose the algorithm.
 
 ![Screenshot of the classifier configuration window in WEKA showing the options for the CuMLClassifier integration with RandomForestClassifier selected.](../img/weka-classifier-configuration-window.png "WEKA Classifier configuration window")
 
@@ -48,7 +50,7 @@ After configuring the Classifier according to the previous step, the parameters 
 
 ![Screenshot of WEKA Classify tab with Random Forest Classifier running. The output shows information about the classifier being used.](../img/weka-classify-tab-with-chosen-classification-algorithm-in-progress.png "WEKA Classifier in progress")
 
-After the algorithm finishes the task it will output the summary of the execution with information regarding predictive performance and the time taken. In the following figure, the output shows the results for 10-fold cross-validation using the RandomForestClassifier from cuML through CuMLClassifier.
+After the algorithm finishes the task it will output the summary of the execution with information regarding predictive performance and the time taken. In the following figure, the output shows the results for 10-fold cross-validation using the RandomForestClassifier from cuML.
 
 ![Screenshot of the Classify tab after completing the execution of Random Forest Classifier.](../img/weka-classify-tab-after-the-experiment-has-completed.png "WEKA Classifier completed")
 
@@ -68,30 +70,28 @@ weka -main weka.Run .RandomRBF -n 10000 -a 50 > RBFa50n10k.arff
     - **.RandomRBF** is the class that we want to use. This is a relative reference for the generator class that creates datasets with a Radial function.
     - **-n 10000** is one of the possible arguments for the *RandomRBF* class, it indicates that we want a dataset with ten thousand instances.
     - **-a 50** is another one of the *RandomRBF* arguments, it sets the number of attributes on the dataset to 50.
-    - **>> RBFa50n10k.arff** is the bash *append operator* followed by the *file name* that we want to write to.
+    - **> RBFa50n10k.arff** is the shell *redirect operator* followed by the *file name* that we want to write to.
 
 3. Then, let's use the newly created dataset to run some of the new RAPIDS algorithms using the GPU.
 ```sh
- weka -memory 48g -main weka.Run weka.classifiers.rapids.CuMLClassifier -split-percentage 80 -learner RandomForestClassifier -t $(pwd)/RBFa5kn10k.arff -py-command python
+ weka -memory 48g -main weka.Run weka.classifiers.rapids.CuMLRandomForestClassifier -split-percentage 80 -t $(pwd)/RBFa50n10k.arff
 ```
 
 4. Again, let's go through the arguments of the above command:
     - **-memory 48g** sets the JVM maximum heap to 48 gigabytes.
-    - **weka.classifiers.rapids.CuMLClassifier** is the class responsible for integrating RAPIDS to WEKA.
+    - **weka.classifiers.rapids.CuMLRandomForestClassifier** is the RAPIDS algorithm we want to use in our experiment. Each algorithm has its own class.
     - **-split-percentage 80** means that we want to split the dataset into two smaller ones. We should train with 80% of the dataset and test with the remaining 20%.
-    - **-learner RandomForestClassifier** indicates which RAPIDS classifier/regressor we want to use in our experiment.
-    - **-t $(pwd)/RBFa5kn10k.arff** sets the previously created dataset as the input for our experiment.
-    - **-py-command python** is an optional command just to make sure we are using the correct python command and to modify the python call in case we need to.
+    - **-t $(pwd)/RBFa50n10k.arff** sets the previously created dataset as the input for our experiment.
 
 5. After the code is run, you will get the result. Check accuracy and time taken.
 
 6. Now, let's run another RAPIDS learner with the same dataset. This time, try using the Support Vector classifier (SVC):
 ```sh
-weka -memory 48g -main weka.Run weka.classifiers.rapids.CuMLClassifier -split-percentage 80 -learner SVC -t $(pwd)/RBFa5kn10k.arff -py-command python
+weka -memory 48g -main weka.Run weka.classifiers.rapids.CuMLSVC -split-percentage 80 -t $(pwd)/RBFa50n10k.arff
 ```
 
-7. Notice the only difference is the argument of the **-learner** option.
+7. Notice the only difference is the name of the class.
 
 8. Compare the results with the RandomForestClassifier.
 
-9. Feel free to explore the other supported learners from RAPIDS. You can find a comprehensive list of them in [Features](https://waikato.github.io/acceleratedWEKA/Introduction/features/).
+9. Feel free to explore the other supported learners from RAPIDS. You can find a comprehensive list of them in [Features](features.md).
