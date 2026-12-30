@@ -1,0 +1,36 @@
+name: Deploy docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/**
+      - mkdocs.yml
+      - .github/workflows/deploy-docs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-docs
+
+jobs:
+  deploy:
+    # Forks have no docs site.
+    if: github.repository == 'Waikato/acceleratedWEKA' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # requirements.txt also lists conda tools that pip can't install.
+      - run: pip install mkdocs==1.6.1 mkdocs-material==9.8.3
+      - name: Deploy to gh-pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # gh-deploy adds a commit on top of the existing branch.
+          git fetch origin gh-pages:refs/remotes/origin/gh-pages
+          mkdocs gh-deploy --strict
