@@ -75,6 +75,11 @@
     <label class="md-overlay" for="__drawer"></label>
     <div data-md-component="skip">
       
+        
+        <a href="#linux" class="md-skip">
+          Skip to content
+        </a>
+      
     </div>
     <div data-md-component="announce">
       
@@ -346,6 +351,24 @@
       
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -362,6 +385,56 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#linux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Linux
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#help" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Help
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -532,6 +605,47 @@
   
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#linux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Linux
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#help" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Help
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -552,8 +666,9 @@
 
   <h1>Installation</h1>
 
-<p>Accelerated WEKA was designed to provide an easy installation process.
-Accelerated WEKA simplifies the installation process by using the <a href="https://docs.conda.io/en/latest/">conda environment</a>. This makes straightforward to use Accelerated WEKA from the beginning. Once you have conda installed, Accelerated WEKA can be installed by issuing the following command:</p>
+<p>Accelerated WEKA was designed to provide an easy installation process.</p>
+<h2 id="linux">Linux</h2>
+<p>Accelerated WEKA simplifies the installation process by using the <a href="https://docs.conda.io/en/latest/">conda environment</a>. This makes straightforward to use Accelerated WEKA from the beginning. Once you have conda installed, Accelerated WEKA can be installed by issuing the following command:</p>
 <pre><code class="language-sh">conda create --solver=libmamba -n accelweka -c rapidsai -c conda-forge -c nvidia -c waikato weka
 </code></pre>
 <p>Conda will take care of the configuration of dependencies, and after finishing the installation, you can start using Accelerated WEKA immediately by activating the newly created environment.</p>
@@ -567,6 +682,27 @@ Accelerated WEKA simplifies the installation process by using the <a href="https
 weka -memory 48g -main weka.Run weka.classifiers.rapids.CuMLRandomForestClassifier -split-percentage 80 -t $(pwd)/RBFa500n100k.arff
 </code></pre>
 <p>Or Programatically through Java.</p>
+<h2 id="windows">Windows</h2>
+<p>RAPIDS does not run directly on Windows, so the Windows installer sets up Accelerated WEKA in its own Linux environment, using the Windows Subsystem for Linux (WSL 2). You do not need to use Linux yourself.</p>
+<p>You need:</p>
+<ul>
+<li>Windows 11 on a 64-bit Intel or AMD processor, with virtualization turned on in the BIOS/UEFI settings</li>
+<li>an NVIDIA GPU with compute capability 7.0 or higher, and a current <a href="https://www.nvidia.com/drivers">NVIDIA driver</a></li>
+<li>25 GB of free disk space</li>
+</ul>
+<p>To install:</p>
+<ol>
+<li>Download <code>acceleratedWEKA-Setup.exe</code> from the <a href="https://github.com/Waikato/acceleratedWEKA/releases">releases page</a> and run it. It downloads several GB. If Windows shows a "Windows protected your PC" message, that is because the installer is not signed: select <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+<li>If WSL is not turned on yet, the installer asks for administrator rights and then for a restart. It opens again after you sign in.</li>
+<li>Open <strong>acceleratedWEKA</strong> from the Start menu. Your Windows drives are under <code>/mnt</code>, for example <code>/mnt/c/Users</code>.</li>
+</ol>
+<p>To run WEKA from the command line, open <strong>acceleratedWEKA command prompt</strong> from the Start menu. Windows paths work:</p>
+<pre><code class="language-bat">weka -main weka.Run .RandomRBF -n 10000 -a 50 -o C:\data\RBFa50n10k.arff
+weka -memory 12g -main weka.Run weka.classifiers.rapids.CuMLSVC -split-percentage 80 -t C:\data\RBFa50n10k.arff
+</code></pre>
+<p>Only one GPU can be used on Windows, so the <code>-dask</code> options for several GPUs do not apply.</p>
+<p>To remove Accelerated WEKA, uninstall it from Windows Settings. This deletes its Linux environment and any files saved inside it, but not files in your Windows folders. WSL itself stays installed.</p>
+<h2 id="help">Help</h2>
 <p>Feel welcome to <a href="https://github.com/Waikato/acceleratedWEKA/issues/new">open an issue on GitHub</a> if you are having any trouble.</p>
 
 
