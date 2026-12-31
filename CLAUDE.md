@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A conda recipe that installs WEKA with GPU support, plus its docs site. There is no application code here. The GPU classifiers (`weka.classifiers.rapids.*`) live in [Waikato/wekaRAPIDS](https://github.com/Waikato/wekaRAPIDS). Linux and NVIDIA GPUs only.
+A conda recipe that installs WEKA with GPU support, plus its docs site. There is no application code here. The GPU classifiers (`weka.classifiers.rapids.*`) live in [Waikato/wekaRAPIDS](https://github.com/Waikato/wekaRAPIDS). NVIDIA GPUs only. The package is for Linux; on Windows, the installer in `windows/` runs it inside WSL 2.
 
 ## How the package installs
 
@@ -22,9 +22,21 @@ What follows from this:
 - Link scripts must use `$PREFIX`. `$CONDA_PREFIX` is whatever environment the user had active.
 - The `weka` launcher changes directory, so data file paths passed to it must be absolute.
 
+## Windows installer
+
+`windows/acceleratedweka.iss` (Inno Setup) wraps scripts that install the released conda package in a WSL distribution named `acceleratedWEKA`:
+
+- `install.ps1` checks the PC, turns on WSL and creates the distribution. `provision.sh` then runs inside it.
+- `weka-run.sh` replaces the conda `weka` launcher there. It accepts Windows paths, relative paths and paths with spaces, and copies the Java options from WEKA's `weka.sh`.
+- `distro-created.txt`, next to the installed scripts, marks the distribution as ours. `uninstall.ps1` deletes nothing without it.
+- Shell scripts must keep LF line endings (`.gitattributes`).
+
+Build it on Windows with `ISCC.exe windows\acceleratedweka.iss`. To test the scripts without the installer, run `windows\install.ps1`, then `windows\uninstall.ps1`.
+
 ## Versions that must move together
 
 - WEKA: `release` and `version_build` in `meta.yaml`. The download file name also depends on `DEFAULT_BLOB_SUFFIX` in `accelerated-weka-post-install.py`, which has changed between WEKA releases.
+- Windows installer: `AppVersion` in `windows/acceleratedweka.iss` and `WEKA_VERSION` in `windows/provision.sh` follow the WEKA version. Upload that conda package before building the installer.
 - wekaRAPIDS: `PACKAGE_URLS` in `post-link.sh`. It is pinned to a GitHub release because the WEKA repository had only 0.1.1, for Python 3.8 and 3.9.
 - Jep: `jep_version` in `conda_build_config.yaml` must equal the Jep version that wekaRAPIDS bundles.
 - Docs: the commands use wekaRAPIDS 0.2 syntax (one class per algorithm, such as `CuMLSVC`, and `-dask` for several GPUs). `CuMLClassifier`, `-learner` and `-py-command` are from 0.1 and no longer exist.

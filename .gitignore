@@ -10,5 +10,7 @@ buildNumber.properties
 # https://github.com/takari/maven-wrapper#usage-without-binary-jar
 .mvn/wrapper/maven-wrapper.jar
 site/
+windows/dist/
+windows/distro-created.txt
 .idea/
 __pycache__/
