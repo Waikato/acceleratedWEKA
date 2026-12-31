@@ -3,8 +3,9 @@
 ; The output is windows\dist\acceleratedWEKA-Setup.exe.
 
 #define AppName "acceleratedWEKA"
-; Keep in step with release and version_build in conda.recipe/meta.yaml.
-#define AppVersion "3.9.7"
+; The version of acceleratedWEKA, which is also the release tag. The WEKA
+; version is separate: see WEKA_VERSION in provision.sh.
+#define AppVersion "0.1.0"
 #define WekaCommand "-d acceleratedWEKA -u root"
 
 [Setup]

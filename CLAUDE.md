@@ -31,12 +31,14 @@ What follows from this:
 - `distro-created.txt`, next to the installed scripts, marks the distribution as ours. `uninstall.ps1` deletes nothing without it.
 - Shell scripts must keep LF line endings (`.gitattributes`).
 
+acceleratedWEKA has its own version, `AppVersion` in `acceleratedweka.iss`, separate from the WEKA version. Raise it for every release and tag the release `v<AppVersion>`.
+
 Build it on Windows with `ISCC.exe windows\acceleratedweka.iss`. To test the scripts without the installer, run `windows\install.ps1`, then `windows\uninstall.ps1`.
 
 ## Versions that must move together
 
 - WEKA: `release` and `version_build` in `meta.yaml`. The download file name also depends on `DEFAULT_BLOB_SUFFIX` in `accelerated-weka-post-install.py`, which has changed between WEKA releases.
-- Windows installer: `AppVersion` in `windows/acceleratedweka.iss` and `WEKA_VERSION` in `windows/provision.sh` follow the WEKA version. Upload that conda package before building the installer.
+- Windows installer: `WEKA_VERSION` in `windows/provision.sh` follows the WEKA version. Upload that conda package before building the installer.
 - wekaRAPIDS: `PACKAGE_URLS` in `post-link.sh`. It is pinned to a GitHub release because the WEKA repository had only 0.1.1, for Python 3.8 and 3.9.
 - Jep: `jep_version` in `conda_build_config.yaml` must equal the Jep version that wekaRAPIDS bundles.
 - Docs: the commands use wekaRAPIDS 0.2 syntax (one class per algorithm, such as `CuMLSVC`, and `-dask` for several GPUs). `CuMLClassifier`, `-learner` and `-py-command` are from 0.1 and no longer exist.

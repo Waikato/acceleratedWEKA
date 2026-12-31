@@ -4,7 +4,7 @@
 # Safe to run again after a failure.
 set -uo pipefail
 
-# Keep in step with AppVersion in acceleratedweka.iss.
+# The conda package to install. Keep in step with conda.recipe/meta.yaml.
 WEKA_VERSION=3.9.7
 CONDA_DIR=/opt/miniforge3
 ENV_DIR="$CONDA_DIR/envs/accelweka"
